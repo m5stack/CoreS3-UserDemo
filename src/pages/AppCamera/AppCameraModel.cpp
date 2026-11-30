@@ -35,10 +35,12 @@ static camera_config_t camera_config = {
 };
 
 bool AppCameraModel::CameraInit(void) {
+    // The camera SCCB shares the internal I2C bus (GPIO12/11) with touch and other sensors
     M5.In_I2C.release();
-    esp_err_t err = esp_camera_init(&camera_config);
+    const esp_err_t err = esp_camera_init(&camera_config);
     if (err != ESP_OK) {
         Serial.printf("Camera Init Failed in AppCameraModel\r\n");
+        M5.In_I2C.begin();
         return false;
     }
     return true;
@@ -46,6 +48,8 @@ bool AppCameraModel::CameraInit(void) {
 
 void AppCameraModel::CameraDeinit(void) {
     esp_camera_deinit();
+    // Restore the internal I2C bus released in CameraInit()
+    M5.In_I2C.begin();
 }
 
 bool AppCameraModel::GetFramebuffer(void) {
